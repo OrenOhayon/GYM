@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>האימון שלי</title>
+<meta name="claude:search" content="A personal gym tracker app in Hebrew with large frosted-glass tiles on a light sky-blue background. You pick a workout plan, then an exercise, watch an animated faceless anatomical figure with the working muscles highlighted, and log weight, reps and sets for the day. Each exercise keeps a history table that can be exported as CSV. Includes a searchable library of 50 animated exercises and plan sharing by text or file. Similar to a workout log or training journal app.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="האימון שלי">
+<meta name="theme-color" content="#dff0ff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: calm, airy, encouraging — a coach's notebook made of light
+   IDEA: frosted glass panes floating in morning sky light
+   PICTURE: a faceless anatomical figure performing the lift, working muscles glowing
+   COLOUR and TYPE: sky white + cerulean ink, glass tiles; Rubik, large numerals
+   LAYOUT: one screen per step, big tiles, thumb-reach actions at the bottom */
+:root{color-scheme:light;--ink:#0f2a44;--mut:#5a7590;--acc:#2b8cff;--acc2:#5cc8ff;--glass:rgba(255,255,255,.46);--line:rgba(255,255,255,.75);--sh:0 10px 30px rgba(43,110,180,.16)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Rubik,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip;background:#e7f4ff;-webkit-user-select:none;user-select:none}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60vmax 50vmax at 85% -5%,#fff 0,rgba(255,255,255,0) 60%),radial-gradient(55vmax 45vmax at -10% 35%,#bfe6ff 0,rgba(191,230,255,0) 65%),radial-gradient(60vmax 50vmax at 110% 85%,#cfe0ff 0,rgba(207,224,255,0) 60%),linear-gradient(170deg,#f4faff,#dcefff 55%,#eef6ff)}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:26px;box-shadow:var(--sh),inset 0 1px 0 rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:560px;margin:0 auto;min-height:100%;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 20px)}
+.view{animation:in .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.top{display:flex;align-items:center;gap:10px;min-height:52px;margin-bottom:14px}
+.top h1{flex:1;margin:0;font-size:26px;line-height:1.1;font-weight:700;text-wrap:balance}
+.ib{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;flex:none}
+.ib svg{width:22px;height:22px}
+.hello{margin:6px 4px 18px}
+.hello h1{font-size:34px;line-height:1.05;margin:0 0 4px}
+.hello p{margin:0;color:var(--mut)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;text-align:start;padding:14px;aspect-ratio:1/1.18;transition:transform .15s}
+.tile:active{transform:scale(.96)}
+.tile b{font-size:18px;line-height:1.15;font-weight:600;overflow-wrap:anywhere}
+.tile small{color:var(--mut);font-size:13px;line-height:1.3}
+.tile .num{font-size:13px;color:var(--acc);font-weight:600}
+.plus{align-items:center;justify-content:center;border-style:dashed;border-color:rgba(43,140,255,.45);background:rgba(255,255,255,.25)}
+.plus span{font-size:44px;line-height:1;color:var(--acc);font-weight:300}
+.plus small{color:var(--acc)}
+.extile{aspect-ratio:1/1.12;padding:10px 12px 12px}
+.extile svg{width:100%;flex:1;min-height:0}
+.extile b{font-size:16px}
+.wide{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;margin:22px auto 0;border-radius:16px;font-size:15px;font-weight:500;color:var(--mut)}
+.wide svg{width:18px;height:18px}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+</style>
+<main id="app" aria-live="polite"></main>
+
+<style>
+.stage{padding:6px 6px 10px;overflow:hidden}
+.stage svg{display:block;width:100%;height:min(36vh,300px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:13px;color:var(--mut);padding:0 8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px}
+.work{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.wt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;aspect-ratio:3/3.7;padding:10px 6px;transition:transform .15s}
+.wt:active{transform:scale(.96)}
+.wt .v{font-size:clamp(30px,10vw,44px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wt .l{font-size:14px;color:var(--mut)}
+.wt .u{font-size:13px;color:var(--acc)}
+.save{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;margin-top:14px;border-radius:20px;font-size:18px;font-weight:600;color:#fff;background:linear-gradient(135deg,#3a9bff,#5cc8ff);box-shadow:0 10px 24px rgba(43,140,255,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.save:active{transform:scale(.98)}
+.histbar{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;padding:0 18px;margin-top:12px;border-radius:18px;font-weight:500}
+.histbar small{color:var(--mut);font-weight:400}
+</style>
+
+<style>
+.card{padding:18px}
+.card h2{margin:0 0 2px;font-size:22px}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:14px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th{font-size:13px;font-weight:500;color:var(--mut);text-align:start;padding:8px 6px;border-bottom:1px solid rgba(15,42,68,.12)}
+td{padding:12px 6px;border-bottom:1px solid rgba(15,42,68,.07);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.r{cursor:pointer}
+tr.r:active td{background:rgba(255,255,255,.5)}
+.today td{font-weight:600}
+.row{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;min-height:52px;border-radius:18px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{color:#fff;background:linear-gradient(135deg,#3a9bff,#5cc8ff);box-shadow:0 8px 20px rgba(43,140,255,.3)}
+.btn.danger{color:#c62f45}
+.field{display:block;margin:0 0 14px}
+.field span{display:block;font-size:14px;color:var(--mut);margin:0 4px 6px}
+.field input[type=text]{width:100%;min-height:52px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.7);font-size:17px;-webkit-user-select:text;user-select:text}
+.colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.colors label{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;font-size:13px;color:var(--mut);text-align:center}
+.colors input{width:52px;height:52px;border:0;padding:0;border-radius:50%;background:none;overflow:hidden}
+.colors input::-webkit-color-swatch-wrapper{padding:0}.colors input::-webkit-color-swatch{border:2px solid #fff;border-radius:50%}
+.seg{display:flex;gap:6px;padding:5px;border-radius:18px}
+.seg button{flex:1;min-height:44px;border-radius:14px;font-weight:500}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 4px 12px rgba(43,110,180,.18);color:var(--acc)}
+.sec{margin:22px 4px 8px;font-size:15px;font-weight:600;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin:8px 4px 0}
+</style>
+
+<style>
+#veil{position:fixed;inset:0;z-index:20;background:rgba(160,200,235,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center}
+#veil.on{display:flex;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+#sheet{width:min(560px,100%);margin:0 10px calc(env(safe-area-inset-bottom) + 10px);padding:20px 18px 18px;border-radius:30px;background:rgba(255,255,255,.72);max-height:88vh;overflow:auto;animation:up .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+#sheet h3{margin:0 0 4px;font-size:22px;text-align:center}
+.prev{text-align:center;color:var(--mut);font-size:14px;margin-bottom:16px}
+.stepper{display:flex;align-items:center;gap:10px}
+.arrow{width:78px;height:110px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none;touch-action:manipulation}
+.arrow svg{width:30px;height:30px}
+.arrow small{font-size:13px;color:var(--mut)}
+.arrow:active{transform:scale(.94);background:rgba(255,255,255,.8)}
+.big{flex:1;height:110px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.big .v{font-size:56px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.big small{color:var(--mut);font-size:13px}
+.typer{display:flex;gap:10px;margin-top:12px}
+.typer input{flex:1;min-height:56px;border-radius:18px;border:2px solid var(--acc);background:#fff;text-align:center;font-size:26px;font-weight:600;-webkit-user-select:text;user-select:text}
+.lib{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 16px}
+.lib .en{font-size:11px;color:var(--mut);direction:ltr}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:38px;padding:0 14px;border-radius:14px;font-size:14px;background:rgba(255,255,255,.5);border:1px solid var(--line)}
+.chips button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:transparent}
+.pills{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pills .wide{margin:22px 0 0}
+textarea{width:100%;min-height:150px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.75);font:inherit;font-size:16px;resize:vertical;-webkit-user-select:text;user-select:text}
+.lib button{padding:8px 6px 10px;border-radius:20px;font-size:13px;line-height:1.25;display:flex;flex-direction:column;align-items:center;gap:4px}
+.lib svg{width:100%;height:70px}
+.exlist{list-style:none;margin:0 0 14px;padding:0}
+.exlist li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;padding:0 6px 0 14px;border-bottom:1px solid rgba(15,42,68,.08)}
+.exlist button{min-height:44px;padding:0 12px;color:#c62f45;font-size:14px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26px);transform:translate(-50%,30px);opacity:0;z-index:30;padding:12px 20px;border-radius:18px;background:rgba(15,42,68,.88);color:#fff;font-size:15px;transition:.25s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div id="veil"><div id="sheet" class="glass" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<input type="file" id="fileIn" accept="application/json,.json" hidden>
+
+<script>
+{
+/* ---------- storage ---------- */
+const KEY='gymflow.v1';
+const DEF_COLORS={p:'#ff4d5e',s:'#2ec27e',k:'#f2cbb0'};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const defaults=()=>({settings:{name:'',colors:{...DEF_COLORS},step:2.5},
+ plans:[{id:'p1',name:'יום 1',ex:[{id:uid(),lib:'rdl',name:'Romanian Deadlift'},{id:uid(),lib:'row',name:'Cable Row'},{id:uid(),lib:'squat',name:'Squat'}]},
+        {id:'p2',name:'יום 2',ex:[{id:uid(),lib:'bench',name:'Bench Press'},{id:uid(),lib:'lunge',name:'Lunges'},{id:uid(),lib:'curl',name:'Biceps Curl'}]}],
+ logs:{},drafts:{}});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!Array.isArray(S.plans))S=defaults();
+S.settings.colors={...DEF_COLORS,...(S.settings.colors||{})};S.logs=S.logs||{};S.drafts=S.drafts||{};S.settings.step=S.settings.step||2.5;
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('לא ניתן לשמור במכשיר הזה')}};
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const showDate=s=>{const[y,m,d]=s.split('-');return d+'.'+m+'.'+y.slice(2)};
+const fmt=n=>String(Math.round(n*100)/100);
+const ICON={
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+ gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+ edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+ right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+ left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+ inbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>',
+ save:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>'
+};
+let toastT;
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
+
+/* ---------- anatomy figure ---------- */
+const MNAME={chest:'חזה',frontDelt:'כתף קדמית',sideDelt:'כתף אמצעית',rearDelt:'כתף אחורית',lats:'גב רחב',upperBack:'גב עליון',traps:'טרפזים',lowerBack:'גב תחתון',abs:'בטן',obliques:'אלכסונים',biceps:'יד קדמית',triceps:'יד אחורית',forearms:'אמות',glutes:'ישבן',quads:'ארבע ראשי',hamstrings:'המסטרינג',adductors:'מקרבים',calves:'תאומים'};
+const MU={
+ torso:[['glutes',10,4,10,11],['lowerBack',10,23,4,12],['abs',-9,27,6,15],['obliques',-2,24,5,11],['lats',5,46,6,15],['upperBack',11,57,4,10],['chest',-9,57,8,11],['traps',7,71,7,6]],
+ ua:[['triceps',-3,20,5,13],['biceps',3,20,5,12],['rearDelt',-4,3,5,8],['frontDelt',4,3,6,9],['sideDelt',0,1,4,7]],
+ fa:[['forearms',0,12,5,11]],
+ th:[['adductors',0,12,4,9],['hamstrings',-5,25,6,17],['quads',5,22,7,18]],
+ sh:[['calves',-4,14,5,11]]
+};
+const LEN={t:70,ua:38,fa:34,th:46,sh:44,ft:17};
+const CATS=[['all','הכול'],['legs','רגליים'],['chest','חזה'],['back','גב'],['shoulders','כתפיים'],['arms','ידיים'],['core','בטן']];
+/* Each exercise = two poses. Angles in degrees. t: torso lean from vertical (+ forward).
+   aN/lN: [upper, lower] limb angle from straight-down (+ forward, 180 = up); optional 3rd/4th = projected length (arm toward viewer).
+   root: which point stays fixed (foot / hip / hand / knee) at 'at'. */
+const E=(cat,en,he,w,P,S,prop,A,B,x={})=>({cat,en,he,w,P:P.split(' ').filter(Boolean),S:S.split(' ').filter(Boolean),prop,A:{root:'foot',at:[150,213],t:0,aN:[0,0],lN:[0,0],...A},B:{root:'foot',at:[150,213],t:0,aN:[0,0],lN:[0,0],...A,...B},...x});
+const LY={root:'hip',at:[196,150],t:-90,lN:[70,5]};           // lying on a flat bench
+const SIT={root:'hip',at:[140,172],t:-3,lN:[85,0]};           // seated upright
+const LIB={
+ squat:E('legs','Squat','סקוואט',40,'quads glutes','adductors hamstrings lowerBack abs calves','backbar',{t:5,aN:[-45,155]},{t:42,aN:[-82,118],lN:[85,-32]}),
+ frontSquat:E('legs','Front Squat','סקוואט קדמי',30,'quads glutes','abs upperBack adductors','backbar',{t:3,aN:[100,260]},{t:25,aN:[78,238],lN:[88,-38]}),
+ rdl:E('legs','Romanian Deadlift','דדליפט רומני',40,'hamstrings glutes','lowerBack forearms traps adductors','barbell',{at:[160,213]},{t:62,aN:[-2,-2],lN:[40,-4]}),
+ deadlift:E('legs','Deadlift','דדליפט',60,'glutes hamstrings lowerBack','quads traps forearms lats','barbell',{t:50,lN:[70,-20]},{t:0,lN:[0,0]}),
+ lunge:E('legs','Lunges','לאנג׳ים',10,'quads glutes','hamstrings adductors calves abs','dumbbell',{at:[195,213],t:3,lN:[35,-15],lF:[-40,-55],fF:40},{lN:[85,-10],lF:[-5,-95],fF:10}),
+ bulgarian:E('legs','Bulgarian Split Squat','סקוואט בולגרי',10,'quads glutes','hamstrings adductors calves abs','dumbbell box',{at:[190,213],t:10,lN:[20,-8],lF:[-40,-76],fF:-100},{t:20,lN:[80,-15],lF:[-25,-138]},{box:[60,180,60,42]}),
+ legPress:E('legs','Leg Press','מכבש רגליים',80,'quads glutes','hamstrings adductors calves','seat pad sled',{root:'hip',at:[130,160],t:-55,aN:[20,40],lN:[186,81],fN:225},{lN:[135,135]}),
+ legExt:E('legs','Leg Extension','פשיטת ברכיים',25,'quads','','seat pad rollerF',{root:'hip',at:[140,170],t:-5,aN:[10,30],lN:[90,0]},{lN:[90,85],fN:175}),
+ legCurl:E('legs','Lying Leg Curl','כפיפת ברכיים בשכיבה',20,'hamstrings','calves glutes','longbench rollerB',{root:'hip',at:[130,150],t:90,aN:[60,90],lN:[-90,-90],fN:0},{lN:[-90,-175],fN:-85}),
+ hipThrust:E('legs','Hip Thrust','היפ תראסט',40,'glutes','hamstrings quads abs','box hipbar',{at:[205,213],t:-72,aN:[72,72],lN:[115,-10]},{t:-88,aN:[88,92],lN:[85,-5]},{box:[40,180,66,42]}),
+ calfRaise:E('legs','Calf Raise','הרמת עקבים',20,'calves','','dumbbell',{},{at:[150,201],fN:45}),
+ gobletSquat:E('legs','Goblet Squat','גובלט סקוואט',16,'quads glutes','adductors abs upperBack','db1',{t:4,aN:[20,160]},{t:30,aN:[0,140],lN:[85,-32]}),
+ stepUp:E('legs','Step-Up','עלייה על תיבה',10,'quads glutes','hamstrings calves','dumbbell box',{at:[185,171],t:10,lN:[80,-15],lF:[-10,-10]},{lN:[0,0],lF:[10,-40]},{box:[168,180,64,42]}),
+
+ bench:E('chest','Bench Press','לחיצת חזה',30,'chest','triceps frontDelt','bench barbell',{...LY,aN:[178,180]},{aN:[55,178]}),
+ inclineDb:E('chest','Incline Dumbbell Press','לחיצת חזה בשיפוע',14,'chest frontDelt','triceps','seat pad dumbbell',{root:'hip',at:[180,165],t:-45,aN:[40,178],lN:[80,-10]},{aN:[175,178]}),
+ dbBench:E('chest','Dumbbell Bench Press','לחיצת חזה במשקולות',14,'chest','triceps frontDelt','bench dumbbell',{...LY,aN:[55,178]},{aN:[178,180]}),
+ dbFly:E('chest','Dumbbell Fly','פרפר במשקולות',8,'chest','frontDelt biceps','bench dumbbell',{...LY,aN:[178,182,1,1]},{aN:[178,182,.3,.3]}),
+ pushup:E('chest','Push-Up','שכיבות סמיכה',0,'chest','triceps frontDelt abs','',{root:'hand',at:[205,213],t:83,aN:[-110,5],lN:[-83,-83],fN:10},{t:63,aN:[0,0],lN:[-63,-63]}),
+ dips:E('chest','Chest Dips','מקבילים',0,'chest triceps','frontDelt','bars air',{root:'hand',at:[160,140],t:35,aN:[-120,0],lN:[10,-60]},{t:20,aN:[0,0]}),
+ cableCross:E('chest','Cable Crossover','קרוסאובר',10,'chest','frontDelt','cable',{t:15,aN:[120,120,.6,.6],lN:[5,-3]},{aN:[40,40,1,1]},{cab:[262,40]}),
+ pecDeck:E('chest','Pec Deck','פק דק',30,'chest','frontDelt','seat pad',{...SIT,aN:[90,180,.3,1]},{aN:[90,180,1,1]}),
+
+ row:E('back','Cable Row','חתירה בכבל',30,'lats upperBack','biceps rearDelt forearms lowerBack','seat footplate cable',{root:'hip',at:[112,176],t:14,aN:[80,86],lN:[80,50],fN:150},{t:-8,aN:[-28,86]},{cab:[256,146]}),
+ latPulldown:E('back','Lat Pulldown','פולי עליון',40,'lats','biceps upperBack rearDelt','seat cable',{...SIT,t:-10,aN:[175,178]},{aN:[5,170]},{cab:[150,16]}),
+ pullup:E('back','Pull-Up','מתח',0,'lats','biceps upperBack forearms rearDelt','pullbar air',{root:'hand',at:[160,30],t:-5,aN:[180,180],lN:[5,-30]},{aN:[15,180]}),
+ chinup:E('back','Chin-Up','מתח באחיזה הפוכה',0,'lats biceps','upperBack forearms','pullbar air',{root:'hand',at:[160,30],t:-5,aN:[180,180],lN:[5,-30]},{aN:[15,180]}),
+ bbRow:E('back','Barbell Row','חתירה במוט',30,'lats upperBack','biceps rearDelt lowerBack hamstrings','barbell',{t:70,lN:[25,-8]},{aN:[-60,0]}),
+ dbRow:E('back','One-Arm Dumbbell Row','חתירה ביד אחת',16,'lats upperBack','biceps rearDelt','box db1',{root:'hip',at:[120,125],t:80,aN:[0,0],aF:[30,-15],lN:[10,-5],lF:[20,-90],fF:0},{aN:[-60,0]},{box:[60,176,155,46]}),
+ straightArm:E('back','Straight-Arm Pulldown','פולי ביד ישרה',15,'lats','triceps abs rearDelt','cable',{t:30,aN:[140,140],lN:[15,-5]},{aN:[10,10]},{cab:[262,30]}),
+ facePull:E('back','Face Pull','פייס פול',15,'rearDelt upperBack','traps sideDelt','cable',{t:-5,aN:[95,95,1,1]},{aN:[90,165,.35,1]},{cab:[262,55]}),
+ backExt:E('back','Back Extension','פשיטת גב',0,'lowerBack glutes','hamstrings','hipPad',{root:'hip',at:[140,140],t:150,aN:[20,80],lN:[-50,-50],fN:40},{t:50,aN:[110,190]}),
+ shrug:E('back','Shrugs','משיכת כתפיים',20,'traps','forearms upperBack','dumbbell',{},{sl:7}),
+
+ shoulderPress:E('shoulders','Shoulder Press','לחיצת כתפיים',12,'frontDelt sideDelt','triceps traps','seat pad dumbbell',{...SIT,aN:[90,180,.35,1]},{aN:[175,178,1,1]}),
+ militaryPress:E('shoulders','Overhead Press','לחיצה צבאית',25,'frontDelt sideDelt','triceps upperBack abs','backbar',{aN:[30,170]},{aN:[178,178]}),
+ lateralRaise:E('shoulders','Lateral Raise','הרחקת כתפיים',6,'sideDelt','frontDelt traps','dumbbell',{aN:[5,5,1,1]},{aN:[50,50,.55,.55]}),
+ frontRaise:E('shoulders','Front Raise','הרמה קדמית',6,'frontDelt','sideDelt traps','dumbbell',{aN:[5,5]},{aN:[90,90]}),
+ rearDeltFly:E('shoulders','Rear Delt Fly','פרפר הפוך',5,'rearDelt','upperBack traps','dumbbell',{t:75,lN:[25,-8],aN:[0,0,1,1]},{aN:[-10,-10,.4,.4]}),
+ uprightRow:E('shoulders','Upright Row','חתירה אנכית',20,'sideDelt traps','frontDelt biceps','backbar',{aN:[3,3,1,1]},{aN:[95,194,.5,.5]}),
+ arnold:E('shoulders','Arnold Press','לחיצת ארנולד',10,'frontDelt sideDelt','triceps','seat pad dumbbell',{...SIT,aN:[60,180]},{aN:[175,178]}),
+
+ curl:E('arms','Biceps Curl','כפיפת מרפקים',8,'biceps','forearms frontDelt','dumbbell',{aN:[6,6]},{aN:[6,150]}),
+ hammerCurl:E('arms','Hammer Curl','פטישים',10,'biceps forearms','frontDelt','dumbbell',{aN:[6,6]},{aN:[6,150]}),
+ preacher:E('arms','Preacher Curl','כפיפת מרפקים בכומר',20,'biceps','forearms','seat armpad db1',{...SIT,t:15,aN:[45,40]},{aN:[45,175]}),
+ pushdown:E('arms','Triceps Pushdown','פשיטת מרפקים בפולי',20,'triceps','forearms abs','cable',{t:10,aN:[-5,130]},{aN:[-5,5]},{cab:[235,30]}),
+ overheadExt:E('arms','Overhead Triceps Extension','פשיטה מעל הראש',12,'triceps','abs forearms','db1',{aN:[175,-20]},{aN:[175,-180]}),
+ skull:E('arms','Skull Crusher','לחיצה צרפתית',15,'triceps','forearms','bench barbell',{...LY,aN:[190,190]},{aN:[190,260]}),
+ benchDips:E('arms','Bench Dips','מקבילים על ספסל',0,'triceps','chest frontDelt','box',{root:'hand',at:[100,170],aN:[-60,0],lN:[110,18]},{aN:[-10,-10],lN:[68,52]},{box:[36,176,70,46]}),
+ closeGrip:E('arms','Close-Grip Bench Press','לחיצת חזה צרה',25,'triceps chest','frontDelt','bench barbell',{...LY,aN:[178,180]},{aN:[55,178]}),
+
+ plank:E('core','Plank','פלאנק',0,'abs','obliques frontDelt quads glutes','',{root:'hand',at:[215,212],t:76,aN:[0,90],lN:[-76,-76],fN:10},{t:74,lN:[-74,-74]}),
+ crunch:E('core','Crunch','כפיפות בטן',0,'abs','obliques','',{root:'hip',at:[150,205],t:-90,aN:[100,100],lN:[150,20]},{t:-60,aN:[80,80]}),
+ legRaise:E('core','Hanging Leg Raise','הרמת רגליים בתלייה',0,'abs','obliques quads forearms lats','pullbar air',{root:'hand',at:[150,30],aN:[180,180]},{lN:[95,95],fN:170}),
+ abWheel:E('core','Ab Wheel Rollout','גלגל בטן',0,'abs','lats frontDelt obliques','wheel',{root:'knee',at:[120,212],t:59,lN:[20,-90],fN:-10},{t:80,aN:[67,67],lN:[-60,-90]}),
+
+ none:E('','','תרגיל כללי',10,'','','',{aN:[4,4]},{t:2,aN:[8,10]})
+};
+const dir=a=>{const r=a*Math.PI/180;return[Math.sin(r),Math.cos(r)]};
+const add=(p,d,l)=>[p[0]+d[0]*l,p[1]+d[1]*l];
+const A4=a=>[a[0],a[1],a[2]??1,a[3]??a[2]??1];
+function full(p){return{...p,aN:A4(p.aN),aF:A4(p.aF||p.aN),lF:p.lF||p.lN,fN:p.fN??90,fF:p.fF??p.fN??90,sl:p.sl||0}}
+function lerp(a,b,u){if(Array.isArray(a))return a.map((v,i)=>lerp(v,b[i],u));if(typeof a==='number')return a+(b-a)*u;return a}
+function mix(A,B,u){A=full(A);B=full(B);const o={};for(const k in A)o[k]=lerp(A[k],B[k],u);return o}
+function fk(p){
+ const tr=p.t*Math.PI/180,td=[Math.sin(tr),-Math.cos(tr)],aN=p.aN;
+ let hip,kN,anN,sh,eN,hN;
+ if(p.root==='hand'){hN=p.at;eN=add(hN,dir(aN[1]),-LEN.fa*aN[3]);sh=add(eN,dir(aN[0]),-LEN.ua*aN[2]);hip=add(sh,td,-(LEN.t+p.sl))}
+ else{
+  if(p.root==='foot'){anN=p.at;kN=add(anN,dir(p.lN[1]),-LEN.sh);hip=add(kN,dir(p.lN[0]),-LEN.th)}
+  else if(p.root==='knee'){kN=p.at;hip=add(kN,dir(p.lN[0]),-LEN.th);anN=add(kN,dir(p.lN[1]),LEN.sh)}
+  else hip=p.at;
+  sh=add(hip,td,LEN.t+p.sl);eN=add(sh,dir(aN[0]),LEN.ua*aN[2]);hN=add(eN,dir(aN[1]),LEN.fa*aN[3]);
+ }
+ if(!kN){kN=add(hip,dir(p.lN[0]),LEN.th);anN=add(kN,dir(p.lN[1]),LEN.sh)}
+ const kF=add(hip,dir(p.lF[0]),LEN.th),anF=add(kF,dir(p.lF[1]),LEN.sh);
+ const eF=add(sh,dir(p.aF[0]),LEN.ua*p.aF[2]),hF=add(eF,dir(p.aF[1]),LEN.fa*p.aF[3]);
+ return{hip,kN,anN,kF,anF,sh,head:add(hip,td,LEN.t+17),td,armN:{e:eN,h:hN},armF:{e:eF,h:hF}};
+}
+const taper=(l,w1,w2)=>`M${-w1/2} 0L${-w2/2} ${l}A${w2/2} ${w2/2} 0 0 0 ${w2/2} ${l}L${w1/2} 0A${w1/2} ${w1/2} 0 0 0 ${-w1/2} 0Z`;
+const TORSO='M-12 -4C-14 20-17 40-16 60C-15 72-8 79 0 79C10 79 15 71 15 58C15 42 10 32 12 19C16 9 16-6 6-9C0-11-10-9-12-4Z';
+const F=v=>v.toFixed(1);
+function muscles(list,R,C,pulse){
+ return list.map(([m,x,y,rx,ry])=>{const r=R[m];const f=r==='p'?C.p:r==='s'?C.s:C.k;const op=r==='p'?.72+.28*pulse:r==='s'?.7:1;
+  return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" fill-opacity="${op}" stroke="rgba(110,60,40,.28)" stroke-width=".8"/>`}).join('');
+}
+function seg(at,ang,len,w1,w2,mus,R,C,pulse,shade,sc=1){
+ return `<g transform="translate(${F(at[0])} ${F(at[1])}) rotate(${F(-ang)}) scale(1 ${sc.toFixed(3)})"><path d="${taper(len,w1,w2)}" fill="${C.k}" stroke="rgba(110,60,40,.35)" stroke-width="1"/>${muscles(mus,R,C,pulse)}${shade?`<path d="${taper(len,w1,w2)}" fill="#163a66" fill-opacity=".16"/>`:''}</g>`;
+}
+function limbArm(sh,a,k,R,C,pulse,shade){return seg(sh,a[0],LEN.ua,15,11,MU.ua,R,C,pulse,shade,a[2])+seg(k.e,a[1],LEN.fa,11,8,MU.fa,R,C,pulse,shade,a[3])+`<circle cx="${F(k.h[0])}" cy="${F(k.h[1])}" r="5.5" fill="${C.k}" stroke="rgba(110,60,40,.35)"/>`}
+function limbLeg(hip,l,kn,an,fa,R,C,pulse,shade){return seg(hip,l[0],LEN.th,22,15,MU.th,R,C,pulse,shade)+seg(kn,l[1],LEN.sh,15,10,MU.sh,R,C,pulse,shade)+seg(an,fa,LEN.ft,9,7,[],R,C,pulse,shade)}
+const EQ='#9fc3e6',EQ2='#b9d4ee',IRON='#2e5f92';
+const plate=(h,r,dx=0,dy=0)=>`<circle cx="${F(h[0]+dx)}" cy="${F(h[1]+dy)}" r="${r}" fill="${IRON}" fill-opacity=".8" stroke="#1d4570" stroke-width="2"/><circle cx="${F(h[0]+dx)}" cy="${F(h[1]+dy)}" r="4.5" fill="#cfe3f7"/>`;
+const db=h=>`<rect x="${F(h[0]-12)}" y="${F(h[1]-5)}" width="24" height="10" rx="4" fill="${IRON}" fill-opacity=".85"/>`;
+const ln=(a,b,w,c)=>`<line x1="${F(a[0])}" y1="${F(a[1])}" x2="${F(b[0])}" y2="${F(b[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const colX=L=>L.cab[0]>=240?L.cab[0]+8:L.cab[0]+60;
+function props(L,k,p){
+ const T=L.prop.split(' '),has=t=>T.includes(t);let back='',mid='',front='',farP='';
+ const tr=p.t*Math.PI/180,bv=[-Math.cos(tr),-Math.sin(tr)];
+ if(has('box')){const[x,y,w,h]=L.box;back+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${EQ}"/>`}
+ if(has('bench')||has('longbench')){const xs=[k.sh[0],k.hip[0]];if(has('longbench'))xs.push(k.kN[0]+6);const x1=Math.min(...xs)-20,x2=Math.max(...xs)+20,y=k.hip[1]+15;
+  back+=`<rect x="${F(x1)}" y="${F(y)}" width="${F(x2-x1)}" height="11" rx="5" fill="${EQ}"/><rect x="${F(x1+10)}" y="${F(y+11)}" width="7" height="${F(222-y-11)}" fill="${EQ2}"/><rect x="${F(x2-18)}" y="${F(y+11)}" width="7" height="${F(222-y-11)}" fill="${EQ2}"/>`}
+ if(has('seat')){const y=k.hip[1]+11;back+=`<rect x="${F(k.hip[0]-32)}" y="${F(y)}" width="64" height="11" rx="5" fill="${EQ}"/><rect x="${F(k.hip[0]-4)}" y="${F(y+11)}" width="9" height="${F(Math.max(0,222-y-11))}" fill="${EQ2}"/>`}
+ if(has('pad'))back+=ln(add(add(k.hip,bv,16),k.td,-2),add(add(k.hip,bv,16),k.td,80),12,EQ);
+ if(has('footplate'))back+=`<rect x="${F(k.anN[0]+14)}" y="168" width="8" height="54" rx="3" fill="${EQ}"/>`;
+ if(has('cable')){const a=L.cab,cx=colX(L);back+=`<rect x="${cx-6}" y="${Math.min(a[1],40)-10}" width="12" height="${232-Math.min(a[1],40)}" rx="4" fill="${EQ2}"/>${a[0]<240?ln(a,[cx,a[1]],6,EQ2):''}<circle cx="${a[0]}" cy="${a[1]}" r="8" fill="#fff" fill-opacity=".6" stroke="#7aa9d6" stroke-width="3"/>`;
+  front+=ln(k.armN.h,a,2,'#5b8fc4')+`<rect x="${F(k.armN.h[0]-3)}" y="${F(k.armN.h[1]-9)}" width="6" height="18" rx="3" fill="${IRON}"/>`}
+ if(has('pullbar')){const h=k.armN.h;back+=ln([h[0]-50,h[1]],[h[0]+70,h[1]],5,EQ)+ln([h[0]+70,h[1]-14],[h[0]+70,h[1]+170],8,EQ2);front+=`<circle cx="${F(h[0])}" cy="${F(h[1])}" r="4" fill="${IRON}"/>`}
+ if(has('bars')){const h=k.armN.h;back+=ln([h[0],h[1]],[h[0],222],7,EQ2);front+=`<circle cx="${F(h[0])}" cy="${F(h[1])}" r="5" fill="${IRON}"/>`}
+ if(has('barbell'))mid+=plate(k.armN.h,21);
+ if(has('backbar'))back+=plate(k.armN.h,17,-6,2);
+ if(has('hipbar'))mid+=plate(k.hip,19,4,-14);
+ if(has('dumbbell')){farP=db(k.armF.h);mid+=db(k.armN.h)}
+ if(has('db1'))mid+=db(k.armN.h);
+ if(has('wheel'))mid+=`<circle cx="${F(k.armN.h[0])}" cy="${F(k.armN.h[1]+5)}" r="12" fill="${IRON}" fill-opacity=".85"/><circle cx="${F(k.armN.h[0])}" cy="${F(k.armN.h[1]+5)}" r="4" fill="#cfe3f7"/>`;
+ if(has('rollerF')||has('rollerB')){const a=p.lN[1],r=a*Math.PI/180,fv=[Math.cos(r),-Math.sin(r)],s=has('rollerF')?1:-1;const c=add(add(k.anN,dir(a),-6),fv,11*s);front+=`<circle cx="${F(c[0])}" cy="${F(c[1])}" r="7" fill="${EQ}" stroke="#7aa9d6" stroke-width="2"/>`}
+ if(has('sled')){const fd=dir(p.fN),n=dir(p.fN-90),c=add(add(k.anN,fd,8),n,7);back+=ln(add(c,fd,-22),add(c,fd,22),8,EQ)+ln(c,add(c,n,40),6,EQ2)}
+ if(has('armpad')){const a=p.aN[0],r=a*Math.PI/180,bk=[-Math.cos(r),Math.sin(r)],p1=add(add(k.sh,dir(a),6),bk,10),p2=add(add(k.sh,dir(a),40),bk,10);back+=ln(p1,p2,11,EQ)+ln(add(p1,[0,1],20),[p1[0],222],6,EQ2)}
+ if(has('hipPad')){const a=p.lN[0],r=a*Math.PI/180,fv=[Math.cos(r),-Math.sin(r)],c=add(add(k.hip,dir(a),10),fv,16),f=add(add(k.anN,dir(a),-4),fv,-9);
+  back+=ln(c,f,6,EQ2)+ln(add(c,[0,0],0),[c[0],222],6,EQ2);front+=`<circle cx="${F(c[0])}" cy="${F(c[1])}" r="9" fill="${EQ}" stroke="#7aa9d6" stroke-width="2"/><circle cx="${F(f[0])}" cy="${F(f[1])}" r="6" fill="${EQ}" stroke="#7aa9d6" stroke-width="2"/>`}
+ return{back,mid,front,farP,air:has('air')};
+}
+function figure(lib,u,C){
+ const L=LIB[lib]||LIB.none,p=mix(L.A,L.B,u),k=fk(p),R={};L.P.forEach(m=>R[m]='p');L.S.forEach(m=>R[m]='s');
+ const pulse=u,P=props(L,k,p);
+ const o=[-4,-3],sf=q=>[q[0]+o[0],q[1]+o[1]];
+ const farLeg=limbLeg(sf(k.hip),p.lF,sf(k.kF),sf(k.anF),p.fF,R,C,pulse,1);
+ const farArm=limbArm(sf(k.sh),p.aF,{e:sf(k.armF.e),h:sf(k.armF.h)},R,C,pulse,1);
+ const torso=`<g transform="translate(${F(k.hip[0])} ${F(k.hip[1])}) rotate(${F(180+p.t)})"><path d="${TORSO}" fill="${C.k}" stroke="rgba(110,60,40,.35)"/>${muscles(MU.torso,R,C,pulse)}</g>`;
+ const head=`${seg(add(k.hip,k.td,LEN.t-4),-(180+p.t),12,10,10,[],R,C,pulse,0)}<circle cx="${F(k.head[0])}" cy="${F(k.head[1])}" r="12.5" fill="${C.k}" stroke="rgba(110,60,40,.35)"/>`;
+ const nearLeg=limbLeg(k.hip,p.lN,k.kN,k.anN,p.fN,R,C,pulse,0);
+ const nearArm=limbArm(k.sh,p.aN,k.armN,R,C,pulse,0);
+ const floor=P.air?'':`<ellipse cx="${F(k.hip[0])}" cy="223" rx="70" ry="6" fill="#7fb2e3" fill-opacity=".25"/><line x1="-300" y1="222" x2="600" y2="222" stroke="#a9cdee" stroke-width="2"/>`;
+ return `${floor}${P.back}<g>${farLeg}${farArm}${P.farP}</g>${torso}${head}${nearLeg}${P.mid}${nearArm}${P.front}`;
+}
+const VB={};
+function vbox(lib){if(VB[lib])return VB[lib];const L=LIB[lib]||LIB.none;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ const pt=q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])};
+ [L.A,L.B].forEach(p=>{const k=fk(full(p));[k.hip,[k.head[0],k.head[1]-12],k.kN,k.kF,k.anN,k.anF,k.armN.h,k.armF.h,k.armN.e,k.sh].forEach(pt)});
+ if(L.cab){pt(L.cab);pt([colX(L)+8,L.cab[1]])}if(L.box){pt([L.box[0],L.box[1]]);pt([L.box[0]+L.box[2],L.box[1]])}
+ const air=L.prop.includes('air');x0-=26;x1+=26;y0-=18;y1=air?y1+22:232;let w=x1-x0,h=y1-y0;
+ if(w<h*1.15){const c=(x0+x1)/2;w=h*1.15;x0=c-w/2}
+ return VB[lib]=`${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`}
+const figSVG=(lib,u)=>`<svg viewBox="${vbox(lib)}" aria-hidden="true">${figure(lib,u,S.settings.colors)}</svg>`;
+
+/* ---------- data helpers ---------- */
+const plan=id=>S.plans.find(p=>p.id===id);
+const exById=id=>{for(const p of S.plans){const e=p.ex.find(x=>x.id===id);if(e)return e}};
+const logs=id=>(S.logs[id]||[]).slice().sort((a,b)=>a.date<b.date?1:-1);
+const lastLog=id=>logs(id)[0];
+function draft(e){
+ let d=S.drafts[e.id];
+ if(!d||d.date!==today()){const l=lastLog(e.id);d={date:today(),weight:l?l.weight:(LIB[e.lib]||LIB.none).w,reps:l?l.reps:10,sets:l?l.sets:3};S.drafts[e.id]=d}
+ return d;
+}
+const lastTrained=p=>{let m='';p.ex.forEach(e=>{const l=lastLog(e.id);if(l&&l.date>m)m=l.date});return m};
+
+/* ---------- views ---------- */
+let V={name:'home'},raf=0;
+function go(v){V=v;render();scrollTo(0,0)}
+const top=(title,backTo,extra='')=>`<header class="top"><button class="ib glass" data-act="back" data-to='${esc(JSON.stringify(backTo))}' aria-label="חזרה">${ICON.back}</button><h1>${esc(title)}</h1>${extra}</header>`;
+
+function vHome(){
+ const n=S.settings.name;
+ const tiles=S.plans.map(p=>{const lt=lastTrained(p);return `<button class="tile glass" data-act="plan" data-id="${p.id}"><span class="num">${p.ex.length} תרגילים</span><b>${esc(p.name)}</b><small>${lt?'אחרון: '+showDate(lt):'עוד לא התאמנת'}</small></button>`}).join('');
+ const plus=S.plans.length<5?`<button class="tile glass plus" data-act="newPlan" aria-label="תכנית חדשה"><span>+</span><small>תכנית חדשה</small></button>`:'';
+ return `<section class="hello"><h1>${n?'היי '+esc(n):'האימון שלי'}</h1><p>בחר תכנית להיום</p></section><div class="grid3">${tiles}${plus}</div><div class="pills"><button class="wide glass" data-act="receive">${ICON.inbox}קבלת תכנית</button><button class="wide glass" data-act="settings">${ICON.gear}הגדרות</button></div>`;
+}
+function vPlan(){
+ const p=plan(V.id);if(!p)return vHome();
+ const tiles=p.ex.map(e=>{const l=lastLog(e.id);return `<button class="tile glass extile" data-act="ex" data-id="${e.id}">${figSVG(e.lib,.5)}<b>${esc(e.name)}</b><small>${l?fmt(l.weight)+' ק״ג · '+l.reps+'×'+l.sets:'אין רישום עדיין'}</small></button>`}).join('');
+ return top(p.name,{name:'home'},`<button class="ib glass" data-act="editPlan" aria-label="עריכת תכנית">${ICON.edit}</button>`)+`<div class="grid2">${tiles}<button class="tile glass plus extile" data-act="newEx"><span>+</span><small>הוספת תרגיל</small></button></div>`;
+}
+function vEx(){
+ const e=exById(V.id);if(!e)return vHome();const d=draft(e);const L=LIB[e.lib]||LIB.none;const C=S.settings.colors;
+ const lg=(L.P.length?`<span><i style="background:${C.p}"></i>${L.P.map(m=>MNAME[m]).join(', ')}</span>`:'')+(L.S.length?`<span><i style="background:${C.s}"></i>${L.S.map(m=>MNAME[m]).join(', ')}</span>`:'');
+ const n=logs(e.id).length;
+ return top(e.name,{name:'plan',id:V.plan})+`<section class="stage glass"><svg id="fig" viewBox="${vbox(e.lib)}" role="img" aria-label="הדגמת ${esc(e.name)}"></svg><div class="legend">${lg||'<span>תרגיל ללא אנימציה מוגדרת</span>'}</div></section>
+ <div class="work">${wt('weight','משקל',fmt(d.weight),'ק״ג')}${wt('reps','חזרות',d.reps,'בסט')}${wt('sets','סטים',d.sets,'בוצעו')}</div>
+ <button class="save" data-act="save">${ICON.save}שמירה להיום</button>
+ <button class="histbar glass" data-act="hist"><span>היסטוריה</span><small>${n?n+' רישומים':'ריק'}</small></button>`;
+}
+const wt=(f,l,v,u)=>`<button class="wt glass" data-act="edit" data-f="${f}"><span class="l">${l}</span><span class="v" id="v-${f}">${v}</span><span class="u">${u}</span></button>`;
+function vHist(){
+ const e=exById(V.id);if(!e)return vHome();const rows=logs(e.id),t=today();
+ const body=rows.length?`<table><thead><tr><th>תאריך</th><th>משקל</th><th>חזרות</th><th>סטים</th></tr></thead><tbody>${rows.map(r=>`<tr class="r${r.date===t?' today':''}" data-act="delRow" data-date="${r.date}"><td>${showDate(r.date)}</td><td>${fmt(r.weight)} ק״ג</td><td>${r.reps}</td><td>${r.sets}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">עוד אין רישומים. שמור אימון ממסך התרגיל.</p>';
+ return top('היסטוריה',{name:'ex',id:e.id,plan:V.plan})+`<section class="card glass"><h2>${esc(e.name)}</h2><div class="meta"><span>מתאמן: ${esc(S.settings.name||'—')}</span><span>הופק: ${showDate(t)}</span></div>${body}</section>
+ ${rows.length?`<div class="row"><button class="btn pri" data-act="csv">ייצוא CSV</button><button class="btn glass" data-act="copyCsv">העתקה</button></div><p class="note">לחיצה על שורה מאפשרת למחוק אותה.</p>`:''}`;
+}
+function vSettings(){
+ const C=S.settings.colors,st=S.settings.step;
+ return top('הגדרות',{name:'home'})+`<label class="field"><span>שם המתאמן (יופיע בטבלאות)</span><input type="text" id="nm" value="${esc(S.settings.name)}" placeholder="השם שלך" autocomplete="name"></label>
+ <div class="sec">צבעי השרירים</div><div class="colors"><label class="glass"><input type="color" data-c="p" value="${C.p}">עבודה ראשית</label><label class="glass"><input type="color" data-c="s" value="${C.s}">עבודה משנית</label><label class="glass"><input type="color" data-c="k" value="${C.k}">צבע גוף</label></div>
+ <button class="btn glass" style="width:100%;margin-top:10px" data-act="resetColors">החזרת צבעי ברירת מחדל</button>
+ <div class="sec">קפיצת משקל בחצים</div><div class="seg glass">${[1,2.5,5].map(v=>`<button data-act="step" data-v="${v}" aria-pressed="${st===v}">${v} ק״ג</button>`).join('')}</div>
+ <div class="sec">גיבוי ונתונים</div><div class="row" style="margin-top:0"><button class="btn glass" data-act="backup">גיבוי</button><button class="btn glass" data-act="restore">שחזור</button></div>
+ <button class="btn glass" style="width:100%;margin-top:10px" data-act="csvAll">ייצוא כל ההיסטוריה (CSV)</button>
+ <p class="note">הנתונים נשמרים בדפדפן של המכשיר הזה. מומלץ לגבות מדי פעם.</p>`;
+}
+function render(){
+ cancelAnimationFrame(raf);
+ const m={home:vHome,plan:vPlan,ex:vEx,hist:vHist,settings:vSettings}[V.name]||vHome;
+ $('#app').innerHTML=`<div class="view">${m()}</div>`;
+ if(V.name==='ex')animate();
+}
+function animate(){
+ const e=exById(V.id),svg=$('#fig');if(!svg||!e)return;
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,t0=performance.now(),per=3400;
+ const tick=now=>{const ph=((now-t0)%per)/per;const u=reduce?.5:.5-.5*Math.cos(ph*2*Math.PI);svg.innerHTML=figure(e.lib,u,S.settings.colors);if(!reduce)raf=requestAnimationFrame(tick)};
+ raf=requestAnimationFrame(tick);
+}
+
+/* ---------- sheets ---------- */
+const veil=$('#veil'),sheet=$('#sheet');
+function open(html){sheet.innerHTML=html;veil.classList.add('on')}
+function close(){veil.classList.remove('on');sheet.innerHTML='';stopHold()}
+veil.addEventListener('click',ev=>{if(ev.target===veil)close()});
+function confirmSheet(title,okLabel,fn){open(`<h3>${esc(title)}</h3><div class="row"><button class="btn glass" data-act="close">ביטול</button><button class="btn pri" data-act="ok">${esc(okLabel)}</button></div>`);sheet._ok=fn}
+
+const FIELD={weight:{l:'משקל',u:'ק״ג'},reps:{l:'חזרות בסט',u:'חזרות'},sets:{l:'סטים שבוצעו',u:'סטים'}};
+let EF=null;
+function editSheet(f){
+ const e=exById(V.id),d=draft(e),l=lastLog(e.id);EF=f;
+ const prev=l?`בפעם הקודמת (${showDate(l.date)}): <b>${f==='weight'?fmt(l.weight)+' ק״ג':l[f]}</b>`:'אין עדיין רישום קודם';
+ open(`<h3>${FIELD[f].l}</h3><div class="prev">${prev}</div>
+ <div class="stepper"><button class="arrow glass" data-hold="1" aria-label="הוספה">${ICON.right}<small>+</small></button>
+ <button class="big glass" data-act="type"><span class="v" id="bigv">${fmt(d[f])}</span><small>לחיצה להקלדה</small></button>
+ <button class="arrow glass" data-hold="-1" aria-label="הפחתה">${ICON.left}<small>−</small></button></div>
+ <div class="typer" id="typer" hidden><input id="tin" type="text" inputmode="decimal" enterkeyhint="done"><button class="btn pri" style="flex:none;padding:0 22px" data-act="typeOk">אישור</button></div>
+ <div class="row"><button class="btn pri" data-act="close">סיום</button></div>`);
+}
+function setVal(v){
+ const e=exById(V.id),d=draft(e);v=Math.max(0,Math.round(v*100)/100);if(EF!=='weight')v=Math.round(v);
+ d[EF]=v;persist();const b=$('#bigv');if(b)b.textContent=fmt(v);const t=$('#v-'+EF);if(t)t.textContent=fmt(v);
+}
+let holdT,holdI;
+function stopHold(){clearTimeout(holdT);clearInterval(holdI)}
+sheet.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-hold]');if(!b)return;ev.preventDefault();
+ const sgn=+b.dataset.hold,step=EF==='weight'?S.settings.step:1,once=()=>setVal(draft(exById(V.id))[EF]+sgn*step);
+ once();stopHold();holdT=setTimeout(()=>{holdI=setInterval(once,110)},420)});
+['pointerup','pointerleave','pointercancel'].forEach(t=>sheet.addEventListener(t,stopHold));
+
+/* ---------- export ---------- */
+const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function csvFor(e){
+ const rows=logs(e.id).reverse();
+ return [['שם המתאמן',S.settings.name],['תרגיל',e.name],['תאריך הפקה',showDate(today())],[],['תאריך','משקל (ק״ג)','חזרות','סטים'],...rows.map(r=>[showDate(r.date),fmt(r.weight),r.reps,r.sets])].map(r=>r.map(q).join(',')).join('\n');
+}
+function csvAll(){
+ const out=[['שם המתאמן',S.settings.name],['תאריך הפקה',showDate(today())],[],['תכנית','תרגיל','תאריך','משקל (ק״ג)','חזרות','סטים']];
+ S.plans.forEach(p=>p.ex.forEach(e=>logs(e.id).reverse().forEach(r=>out.push([p.name,e.name,showDate(r.date),fmt(r.weight),r.reps,r.sets]))));
+ return out.map(r=>r.map(q).join(',')).join('\n');
+}
+async function share(name,text,type){
+ const file=new File(['﻿'+text],name,{type});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(err){if(err&&err.name==='AbortError')return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('אם הקובץ לא ירד – השתמש ב"העתקה"')}catch(err){toast('הייצוא לא נתמך כאן – השתמש ב"העתקה"')}
+}
+async function copy(text){try{await navigator.clipboard.writeText(text);toast('הועתק')}catch(e){toast('ההעתקה נחסמה בדפדפן')}}
+const safeName=s=>s.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'export';
+
+/* ---------- actions ---------- */
+let libCat='all',fileMode='backup';
+const norm=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+function libGrid(){const q=norm(($('#lq')||{}).value);
+ const ks=Object.keys(LIB).filter(k=>k!=='none'&&(q||libCat==='all'||LIB[k].cat===libCat)&&(!q||norm(LIB[k].en+LIB[k].he).includes(q)));
+ return ks.length?ks.map(k=>`<button class="glass" data-act="addLib" data-k="${k}">${figSVG(k,.5)}<span>${LIB[k].he}</span><span class="en">${LIB[k].en}</span></button>`).join(''):'<p class="empty" style="grid-column:1/-1">לא נמצא תרגיל</p>'}
+function matchLib(name){const n=norm(name);return Object.keys(LIB).find(k=>k!=='none'&&(norm(LIB[k].en)===n||norm(LIB[k].he)===n||norm(k)===n))}
+function parsePlanText(t){const ls=t.split(/\r?\n/).map(l=>l.replace(/^\s*(\d+[.)]|[-•*])\s*/,'').replace(/\s*[-–:]?\s*\d+\s*[x×*]\s*\d+.*$/i,'').trim()).filter(Boolean);
+ return{name:ls[0],ex:ls.slice(1).map(n=>({name:n}))}}
+function addPlanFrom(d){
+ if(!d||!d.name||!Array.isArray(d.ex)){toast('לא הצלחתי לקרוא את התכנית');return}
+ if(S.plans.length>=5){toast('יש כבר 5 תכניות');return}
+ const p={id:uid(),name:String(d.name).slice(0,30),ex:d.ex.slice(0,20).map(e=>{const lib=LIB[e.lib]&&e.lib!=='none'?e.lib:(matchLib(e.name)||'none');return{id:uid(),lib,name:String(e.name||LIB[lib].en).slice(0,40)}})};
+ S.plans.push(p);persist();close();toast('התכנית התקבלה ✓');go({name:'plan',id:p.id})}
+document.addEventListener('input',ev=>{if(ev.target.id==='lq')$('#libg').innerHTML=libGrid()});
+const A={
+ back:b=>go(JSON.parse(b.dataset.to)),
+ plan:b=>go({name:'plan',id:b.dataset.id}),
+ ex:b=>go({name:'ex',id:b.dataset.id,plan:V.id}),
+ hist:()=>go({name:'hist',id:V.id,plan:V.plan}),
+ settings:()=>go({name:'settings'}),
+ edit:b=>editSheet(b.dataset.f),
+ close:()=>close(),
+ ok:()=>{const f=sheet._ok;close();f&&f()},
+ type:()=>{const t=$('#typer');t.hidden=false;const i=$('#tin');i.value=fmt(draft(exById(V.id))[EF]);i.focus();i.select()},
+ typeOk:()=>{const v=parseFloat(($('#tin').value||'').replace(',','.'));if(isNaN(v)||v<0){toast('ערך לא תקין');return}setVal(v);$('#typer').hidden=true},
+ save:()=>{const e=exById(V.id),d=draft(e),t=today();const arr=(S.logs[e.id]=S.logs[e.id]||[]);const had=arr.some(r=>r.date===t);
+  S.logs[e.id]=arr.filter(r=>r.date!==t).concat({date:t,weight:d.weight,reps:d.reps,sets:d.sets});persist();toast(had?'הרישום של היום עודכן':'נשמר להיום ✓');render()},
+ delRow:b=>{const date=b.dataset.date;confirmSheet('למחוק את הרישום מ־'+showDate(date)+'?','מחיקה',()=>{S.logs[V.id]=(S.logs[V.id]||[]).filter(r=>r.date!==date);persist();render()})},
+ csv:()=>{const e=exById(V.id);share(safeName(e.name)+' '+today()+'.csv',csvFor(e),'text/csv')},
+ copyCsv:()=>copy(csvFor(exById(V.id))),
+ csvAll:()=>share('היסטוריית אימונים '+today()+'.csv',csvAll(),'text/csv'),
+ newPlan:()=>{open(`<h3>תכנית חדשה</h3><p class="prev">לדוגמה: יום 3 – כתפיים</p><label class="field"><input type="text" id="pn" placeholder="שם התכנית" maxlength="30"></label><div class="row"><button class="btn glass" data-act="close">ביטול</button><button class="btn pri" data-act="createPlan">יצירה</button></div>`);setTimeout(()=>$('#pn').focus(),50)},
+ createPlan:()=>{const n=$('#pn').value.trim()||'תכנית '+(S.plans.length+1);const p={id:uid(),name:n,ex:[]};S.plans.push(p);persist();close();go({name:'plan',id:p.id})},
+ newEx:()=>{libCat='all';open(`<h3>הוספת תרגיל</h3><label class="field" style="margin:10px 0 8px"><input type="text" id="lq" placeholder="חיפוש: squat, כתפיים..." autocomplete="off"></label>
+  <div class="chips">${CATS.map(([k,h])=>`<button data-act="cat" data-k="${k}" aria-pressed="${k==='all'}">${h}</button>`).join('')}</div><div class="lib" id="libg">${libGrid()}</div>
+  <label class="field"><span>לא מצאת? שם תרגיל משלך</span><input type="text" id="en" placeholder="שם התרגיל" maxlength="40"></label><div class="row"><button class="btn glass" data-act="close">ביטול</button><button class="btn pri" data-act="addCustom">הוספה</button></div>`)},
+ cat:b=>{libCat=b.dataset.k;document.querySelectorAll('.chips button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#libg').innerHTML=libGrid()},
+ addLib:b=>{const k=b.dataset.k;plan(V.id).ex.push({id:uid(),lib:k,name:LIB[k].en});persist();close();render();toast(LIB[k].he+' נוסף')},
+ addCustom:()=>{const n=$('#en').value.trim();if(!n){toast('צריך שם לתרגיל');return}plan(V.id).ex.push({id:uid(),lib:'none',name:n});persist();close();render()},
+ editPlan:()=>{const p=plan(V.id);open(`<h3>עריכת תכנית</h3><label class="field"><span>שם</span><input type="text" id="rn" value="${esc(p.name)}" maxlength="30"></label>
+  ${p.ex.length?`<ul class="exlist">${p.ex.map(e=>`<li><span>${esc(e.name)}</span><button data-act="rmEx" data-id="${e.id}">הסרה</button></li>`).join('')}</ul>`:''}
+  <div class="row" style="margin-top:0"><button class="btn glass" data-act="sendPlan">שליחת התכנית</button><button class="btn glass" data-act="copyPlan">העתקה כטקסט</button></div>
+  <div class="row"><button class="btn danger glass" data-act="delPlan">מחיקת תכנית</button><button class="btn pri" data-act="renamePlan">שמירה</button></div>`)},
+ renamePlan:()=>{const n=$('#rn').value.trim();if(n){plan(V.id).name=n;persist()}close();render()},
+ rmEx:b=>{const p=plan(V.id),e=p.ex.find(x=>x.id===b.dataset.id);confirmSheet('להסיר את '+e.name+'?','הסרה',()=>{p.ex=p.ex.filter(x=>x!==e);persist();render()})},
+ delPlan:()=>{const p=plan(V.id);confirmSheet('למחוק את '+p.name+' וכל התרגילים שבה?','מחיקה',()=>{p.ex.forEach(e=>{delete S.logs[e.id];delete S.drafts[e.id]});S.plans=S.plans.filter(x=>x!==p);persist();go({name:'home'})})},
+ resetColors:()=>{S.settings.colors={...DEF_COLORS};persist();render()},
+ step:b=>{S.settings.step=+b.dataset.v;persist();render()},
+ backup:()=>share('גיבוי אימונים '+today()+'.json',JSON.stringify(S),'application/json'),
+ restore:()=>{fileMode='backup';$('#fileIn').click()},
+ sendPlan:()=>{const p=plan(V.id);share(safeName(p.name)+'.json',JSON.stringify({type:'gymflow-plan',v:1,name:p.name,ex:p.ex.map(e=>({lib:e.lib,name:e.name}))}),'application/json')},
+ copyPlan:()=>{const p=plan(V.id);copy([p.name,...p.ex.map(e=>e.name)].join('\n'))},
+ receive:()=>{const full5=S.plans.length>=5;open(`<h3>קבלת תכנית</h3><p class="prev">${full5?'יש כבר 5 תכניות – מחק אחת כדי לקבל חדשה.':'הדבק את התכנית שקיבלת: שורה ראשונה – שם התכנית, ואחריה תרגיל בכל שורה. או בחר קובץ תכנית.'}</p>
+  <textarea id="pt" placeholder="יום 3 – כתפיים&#10;Shoulder Press&#10;Lateral Raise&#10;Face Pull" ${full5?'disabled':''}></textarea>
+  <div class="row"><button class="btn glass" data-act="pickPlan" ${full5?'disabled':''}>בחירת קובץ</button><button class="btn pri" data-act="pastePlan" ${full5?'disabled':''}>טעינה</button></div>`)},
+ pickPlan:()=>{fileMode='plan';$('#fileIn').click()},
+ pastePlan:()=>{const t=$('#pt').value.trim();if(!t){toast('אין טקסט להדבקה');return}let d;try{d=JSON.parse(t)}catch(e){d=parsePlanText(t)}addPlanFrom(d)}
+};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(b&&A[b.dataset.act])A[b.dataset.act](b)});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='tin')A.typeOk();if(ev.key==='Escape')close()});
+document.addEventListener('input',ev=>{
+ if(ev.target.id==='nm'){S.settings.name=ev.target.value.slice(0,40);persist()}
+ if(ev.target.dataset.c){S.settings.colors[ev.target.dataset.c]=ev.target.value;persist()}
+});
+$('#fileIn').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;
+ try{const d=JSON.parse((await f.text()).replace(/^\uFEFF/,''));
+  if(fileMode==='plan'){addPlanFrom(d)}
+  else{if(!Array.isArray(d.plans))throw 0;S=d;S.logs=S.logs||{};S.drafts=S.drafts||{};S.settings=S.settings||{name:'',colors:{...DEF_COLORS},step:2.5};persist();toast('הגיבוי שוחזר');close();go({name:'home'})}
+ }catch(e){toast(fileMode==='plan'?'הקובץ אינו תכנית תקינה':'הקובץ אינו גיבוי תקין')}ev.target.value=''});
+
+render();
+}
+</script>
+</body>
+</html>
